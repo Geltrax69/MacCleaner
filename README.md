@@ -16,7 +16,7 @@ and panels in it are invented; real screenshots are pending a Mac build.</em></p
 
 [![Swift](https://img.shields.io/badge/Swift-5.9-orange.svg)](https://swift.org)
 [![macOS](https://img.shields.io/badge/macOS-13%2B-black.svg)](https://developer.apple.com/macos/)
-[![CI](https://github.com/Geltrax69/mac_TaskManager/actions/workflows/ci.yml/badge.svg)](https://github.com/Geltrax69/mac_TaskManager/actions/workflows/ci.yml)
+[![CI](https://github.com/Geltrax69/MacCleaner/actions/workflows/ci.yml/badge.svg)](https://github.com/Geltrax69/MacCleaner/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 ## What it is
@@ -81,7 +81,7 @@ deltas: 100% = one fully-used core, so multithreaded processes can exceed
 > Wanted once it's run on a Mac: the System tab (resource cards +
 > top-memory strip + process table), the details inspector, and the
 > terminate confirmation dialog. Tracked in
-> [issue #2](https://github.com/Geltrax69/mac_TaskManager/issues/2).
+> [issue #2](https://github.com/Geltrax69/MacCleaner/issues/2).
 
 ## Architecture
 
@@ -134,8 +134,8 @@ Requires a Mac with macOS 13+ and Xcode 15+, plus
 [XcodeGen](https://github.com/yonaskolb/XcodeGen):
 
 ```sh
-git clone https://github.com/Geltrax69/mac_TaskManager.git
-cd mac_TaskManager
+git clone https://github.com/Geltrax69/MacCleaner.git
+cd MacCleaner
 brew install xcodegen
 xcodegen generate
 open MacCleaner.xcodeproj
@@ -172,7 +172,7 @@ Open Anyway**. Only do that for a build you trust.
   with no Swift toolchain. Visual feel, real CPU/RAM plausibility against
   Activity Monitor, and terminate/force-kill behaviour still need an on-Mac
   smoke test (checklist in
-  [issue #2](https://github.com/Geltrax69/mac_TaskManager/issues/2)).
+  [issue #2](https://github.com/Geltrax69/MacCleaner/issues/2)).
 
 ## Roadmap
 
@@ -180,7 +180,7 @@ Open Anyway**. Only do that for a build you trust.
   cleaning is a placeholder; add caches/logs/large-file scanning via
   `FileManager` enumeration.
 - [ ] **On-Mac smoke test + screenshots** — see
-  [issue #2](https://github.com/Geltrax69/mac_TaskManager/issues/2).
+  [issue #2](https://github.com/Geltrax69/MacCleaner/issues/2).
 - [ ] **Network usage column** — per-process I/O counters.
 - [ ] **Menu-bar companion** — lightweight CPU/RAM glance using the same
   `SystemMonitor` protocol.
