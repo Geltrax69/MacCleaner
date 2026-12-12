@@ -1,82 +1,89 @@
 # MacCleaner
 
-> ## Status: 🟢 Completed
+> ## Status: 🟢 System tab built, CI green — on-Mac run still unverified
 >
 > <progress value="90" max="100"></progress>
-> **Progress: 90%** — The System tab (full task manager) is built and CI is green; the namesake Clean tab is still a placeholder and on-Mac visual check is unverified.
+> **Progress: 90%** — The System tab (full task manager) is built and CI is
+> green; the namesake Clean tab is still a placeholder and the app has never
+> been launched on a real Mac yet (see [Screenshots](#screenshots)).
 
 <p align="center">
-  <img src="banner.webp" alt="MacCleaner banner" width="100%" />
+  <img src="banner.webp" alt="MacCleaner banner artwork" width="100%" />
 </p>
+
+<p align="center"><em>Illustrative banner artwork — not a screenshot. The numbers
+and panels in it are invented; real screenshots are pending a Mac build.</em></p>
 
 [![Swift](https://img.shields.io/badge/Swift-5.9-orange.svg)](https://swift.org)
 [![macOS](https://img.shields.io/badge/macOS-13%2B-black.svg)](https://developer.apple.com/macos/)
-[![CI](https://img.shields.io/badge/CI-green-brightgreen.svg)](https://github.com/Geltrax69/mac_TaskManager/actions)
+[![CI](https://github.com/Geltrax69/mac_TaskManager/actions/workflows/ci.yml/badge.svg)](https://github.com/Geltrax69/mac_TaskManager/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 ## What it is
 
-A native macOS utility app (SwiftUI, built via XcodeGen, macOS 13+). Its flagship
-feature is a **System tab** — a Task Manager / Activity Monitor-style process and
-resource manager built directly into the app using only native macOS APIs
-(`sysctl`, `libproc`, Mach). No shelling out, no mock data. The app's other
-half, the Clean (storage cleaning) tab, is currently a placeholder.
+A native macOS utility app (SwiftUI, macOS 13+, project generated with
+[XcodeGen](https://github.com/yonaskolb/XcodeGen)). Its flagship feature is a
+**System tab** — a Task Manager / Activity Monitor-style process and resource
+manager built directly into the app using only native macOS APIs (`sysctl`,
+`libproc`, Mach). No shelling out, no mock data: every number comes from the
+OS, and anything the OS won't report is shown as "—", never a fabricated zero.
 
-## What works (verified)
+The app's other half, the **Clean** (storage cleaning) tab, is currently a
+placeholder screen — the name is aspirational until that work lands.
 
-- ✅ **Build + test on CI** — the latest CI run (2026-10-07, macOS 15) is **green**: `xcodegen generate`, `xcodebuild build`, and `xcodebuild test` all pass.
-- ✅ **Live resource dashboard** (code-verified) — `MacOSSystemMonitor.sampleSystem()` reads RAM (total/used/available + swap kept separate), CPU utilization with logical/physical core counts, and the process list from `host_statistics64` / `host_processor_info`.
-- ✅ **Process table** (code-verified) — `ProcessTableView` shows PID, CPU %, memory, status, user, path, with native sorting (memory descending by default), ⌘F search across name/PID/path/user, and a top-5 memory strip that selects the row in the table.
-- ✅ **Details inspector** (code-verified) — `ProcessDetailView` shows parent PID, threads, nice value, architecture, command line (`KERN_PROCARGS2`), and clickable parent/children.
-- ✅ **Safe termination** (code-verified) — `SystemViewModel` asks GUI apps to quit via `NSRunningApplication.terminate()`, `SIGTERM` otherwise, `SIGKILL` for force kill; confirmation dialog first, success reported only after `kill(pid, 0)` polling confirms exit; PID 0/1, other users' processes, and MacCleaner itself are locked.
-- ✅ **Per-process CPU math matches Activity Monitor** (code-verified) — derived from `pti_total_user`/`pti_total_system` deltas; 100% = one fully-used core, so multithreaded processes can exceed 100%.
-- ✅ **No TODOs / stubs** in the System tab code — `grep` for TODO/FIXME/XXX/stub returns nothing.
-- ⚠️ **Cannot compile here** — this Linux VM has no Swift toolchain; verification above is CI + code reading. The app has never been launched by the author (visual feel unverified on a real Mac).
+## Features
 
-## Tech stack
+**Resource dashboard** (auto-refreshing)
+- RAM: total / used / available / usage %, with an animated meter; swap is
+  reported separately and never mixed into physical RAM
+- CPU: overall utilization, logical + physical core counts, frequency when
+  the OS reports it (Apple Silicon reports 0 → shown as "—")
+- Processes: total running, applications (`.app` bundles) vs background
 
-| Area      | Choice |
-|-----------|--------|
-| Language  | Swift 5.9 |
-| UI        | SwiftUI (macOS 13+) |
-| Project   | XcodeGen (`project.yml`) — no checked-in `.xcodeproj` |
-| Native APIs | `sysctl(KERN_PROC)`, `proc_pidinfo`, `proc_pidpath`, `host_statistics64`, `host_processor_info`, `kill(2)` |
-| Testing   | XCTest — `FormatUtilsTests`, `ProcessQueryTests`, `MonitorValidationTests` |
-| CI        | GitHub Actions on `macos-15`: install xcodegen → generate → build → test |
+**Process table**
+- Columns: Process, PID, CPU %, Memory, Mem %, Status, User, Path, Actions
+- Native sorting (default: memory descending), instant search across
+  name / PID / path / user (⌘F)
+- Top-5 memory consumers strip — tapping one selects it in the table
+- Per-row actions menu and full right-click context menu: View Details,
+  Copy PID / Name / Path, Open File Location, Terminate…, Force Kill…
+- Refresh controls: manual (⌘R), auto-refresh toggle, 0.5 / 1 / 2 / 5 s
+  intervals
+- Loading, empty, and no-match states
 
-## How to run
+**Process details inspector**
+- Name, PID, parent PID, CPU, memory, status, user, start time, thread
+  count, nice value, architecture, executable path, command line, and
+  clickable parent + children
 
-> ⚠️ Requires a Mac. These commands were **not** run during the audit (no Swift
-> toolchain in this Linux VM); they are the standard commands from the repo's
-> CI and project files.
+**Safe termination**
+- Graceful quit via `NSRunningApplication.terminate()` for GUI apps,
+  `SIGTERM` otherwise; `SIGKILL` for force kill
+- Confirmation dialogs before anything destructive
+- Success is only reported after the OS confirms the process exited
+  (`kill(pid, 0)` polling)
+- Protected processes (PID 0/1, other users' processes, MacCleaner itself)
+  can't be terminated from the UI; permission failures explain themselves
 
-```sh
-brew install xcodegen
-xcodegen generate
-open MacCleaner.xcodeproj
-```
-
-Then build & run (⌘R), and run tests with ⌘U or:
-
-```sh
-xcodebuild -scheme MacCleaner -destination 'platform=macOS' test
-```
+Per-process CPU % is derived from `pti_total_user` / `pti_total_system`
+deltas: 100% = one fully-used core, so multithreaded processes can exceed
+100%, matching Activity Monitor.
 
 ## Screenshots
 
-No screenshots are checked into the repo — the banner above is the only visual.
-The UI follows native macOS SwiftUI idioms (sidebar-style tabs, `Table` with
-sortable columns, inspector pane), but no on-Mac screenshots exist yet.
+> 📸 **Placeholder — screenshots pending a Mac build.**
+>
+> No real screenshots exist yet. This project is developed in a Linux VM
+> with no Swift toolchain, so the app has been compiled and tested only on
+> GitHub's macOS CI runners and has never been launched or captured on a
+> real Mac. The banner at the top is artwork, not the app.
+>
+> Wanted once it's run on a Mac: the System tab (resource cards +
+> top-memory strip + process table), the details inspector, and the
+> terminate confirmation dialog. Tracked in
+> [issue #2](https://github.com/Geltrax69/mac_TaskManager/issues/2).
 
-## What you can add more
-
-- [ ] **Clean tab for real** — the app is named MacCleaner but storage cleaning is a placeholder; add caches/logs/large-file scanning via `FileManager` enumeration.
-- [ ] **On-Mac smoke test checklist** — verify the System tab against Activity Monitor after two refresh intervals (per-process CPU needs two samples; the first shows "—").
-- [ ] **Network usage column** — per-process I/O counters via `PROC_PIDTASKINFO` net bytes.
-- [ ] **Menu-bar companion** — lightweight CPU/RAM glance widget using the same `SystemMonitor` protocol.
-- [ ] **Screenshots for the README** — capture the dashboard, table, and inspector on a real Mac.
-- [ ] **Kill audit log** — record terminate/force-kill actions with timestamps in case a user kills the wrong process.
-
-## Project structure
+## Architecture
 
 ```
 MacCleaner/
@@ -94,8 +101,94 @@ MacCleaner/
 ├── Resources/      # Assets.xcassets
 └── Info.plist
 MacCleanerTests/    # XCTest: formatting, search/sort, validation, memory math
-.github/workflows/ # CI: xcodegen → build → test on macos-15
+.github/workflows/  # CI: xcodegen → build → test on macos-15
+project.yml         # XcodeGen spec — the .xcodeproj is generated, not checked in
 ```
 
----
-*README written after code audit on 2026-10-08.*
+The UI talks only to the `SystemMonitor` protocol
+(`sampleSystem`, `processDetails`, `terminate`, `forceKill`,
+`openFileLocation`). `MacOSSystemMonitor` is the one implementation today;
+a Windows or Linux process manager would slot in behind the same interface
+without touching the views. `SystemViewModel` owns the refresh loop,
+selection, and the terminate → confirm → verify-exit flow.
+
+Native APIs used on macOS: `sysctl(KERN_PROC)` process enumeration,
+`proc_pidinfo(PROC_PIDTASKINFO / PROC_PIDTBSDINFO / PROC_PIDARCHINFO)`,
+`proc_pidpath`, `KERN_PROCARGS2` command lines, `host_statistics64` memory,
+`host_processor_info` CPU load, `vm.swapusage`, `kill(2)`.
+
+## Tech stack
+
+| Area        | Choice |
+|-------------|--------|
+| Language    | Swift 5.9 |
+| UI          | SwiftUI (macOS 13+) |
+| Project     | XcodeGen (`project.yml`) — no checked-in `.xcodeproj` |
+| Native APIs | `sysctl(KERN_PROC)`, `proc_pidinfo`, `proc_pidpath`, `host_statistics64`, `host_processor_info`, `kill(2)` |
+| Testing     | XCTest — 23 tests in `FormatUtilsTests`, `ProcessQueryTests`, `MonitorValidationTests` |
+| CI          | GitHub Actions on `macos-15`: install xcodegen → generate → build → test |
+
+## Build & run
+
+Requires a Mac with macOS 13+ and Xcode 15+, plus
+[XcodeGen](https://github.com/yonaskolb/XcodeGen):
+
+```sh
+git clone https://github.com/Geltrax69/mac_TaskManager.git
+cd mac_TaskManager
+brew install xcodegen
+xcodegen generate
+open MacCleaner.xcodeproj
+```
+
+Then build & run with ⌘R. Tests: ⌘U in Xcode, or from the command line:
+
+```sh
+xcodebuild -scheme MacCleaner -destination 'platform=macOS' test
+```
+
+CI (`.github/workflows/ci.yml`) runs the same generate → build → test
+sequence on a `macos-15` runner for every push and pull request.
+
+### Unsigned app / Gatekeeper caveat
+
+MacCleaner is **not code-signed with a Developer ID and not notarized**, and
+no prebuilt release is published — building from source (above) is the way
+to run it, and a locally built app launches normally. If a built `.app` is
+ever downloaded from the internet instead, macOS Gatekeeper will block it
+on first launch ("Apple could not verify…"); the standard workaround is
+right-click → **Open**, or **System Settings → Privacy & Security →
+Open Anyway**. Only do that for a build you trust.
+
+## Verification status
+
+- ✅ **Build + test on CI** — GitHub Actions on `macos-15` compiles the app
+  and runs the 23 XCTest cases green (see the CI badge above for the
+  current state).
+- ✅ **Feature claims code-verified** — every feature listed above was
+  checked against the Swift sources; there are no TODOs/stubs in the System
+  tab code.
+- ⚠️ **Never launched on a real Mac** — development happens in a Linux VM
+  with no Swift toolchain. Visual feel, real CPU/RAM plausibility against
+  Activity Monitor, and terminate/force-kill behaviour still need an on-Mac
+  smoke test (checklist in
+  [issue #2](https://github.com/Geltrax69/mac_TaskManager/issues/2)).
+
+## Roadmap
+
+- [ ] **Clean tab for real** — the app is named MacCleaner but storage
+  cleaning is a placeholder; add caches/logs/large-file scanning via
+  `FileManager` enumeration.
+- [ ] **On-Mac smoke test + screenshots** — see
+  [issue #2](https://github.com/Geltrax69/mac_TaskManager/issues/2).
+- [ ] **Network usage column** — per-process I/O counters.
+- [ ] **Menu-bar companion** — lightweight CPU/RAM glance using the same
+  `SystemMonitor` protocol.
+- [ ] **Kill audit log** — record terminate/force-kill actions with
+  timestamps in case a user kills the wrong process.
+- [ ] **Release build** — unsigned `.app` zip on GitHub Releases (with the
+  Gatekeeper instructions above), signing/notarization if it grows.
+
+## Licence
+
+[MIT](LICENSE) © 2026 Geltrax.
